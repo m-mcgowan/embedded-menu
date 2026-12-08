@@ -513,3 +513,20 @@ TEST_CASE("a NaN or infinite reply is written as null, which is JSON") {
     CHECK(strstr(out.str(), "nan") == nullptr);
     CHECK(strstr(out.str(), "inf") == nullptr);
 }
+
+TEST_CASE("a reply of digits too large for an int is written as the string it was") {
+    Registry<8> reg;
+    reg.add("tag", {[](Cmd& cmd) {
+        cmd.reply("id", "982000123456781");   // a 15-digit RFID tag
+        cmd.reply("low", "-2147483649");
+        cmd.reply("count", "42");
+        cmd.reply("most", "2147483647");
+    }});
+    BufferWriter<512> out;
+    JsonSerial<8> js(reg, out);
+    js.process_line(R"({"cmd":"tag"})");
+    CHECK(strstr(out.str(), "\"id\":\"982000123456781\"") != nullptr);
+    CHECK(strstr(out.str(), "\"low\":\"-2147483649\"") != nullptr);
+    CHECK(strstr(out.str(), "\"count\":42") != nullptr);
+    CHECK(strstr(out.str(), "\"most\":2147483647") != nullptr);
+}
