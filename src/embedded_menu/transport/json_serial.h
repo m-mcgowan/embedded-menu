@@ -6,6 +6,9 @@
 #include "../registry.h"
 #include "../writer.h"
 
+#include <errno.h>
+#include <limits.h>
+
 #ifndef EMENU_REPLY_LINE_LEN
 /// A reply line up to this long leaves in one write (LineWriter); longer ones in pieces.
 #define EMENU_REPLY_LINE_LEN 512
@@ -184,11 +187,17 @@ private:
                 } else if (strcmp(f.value, "false") == 0) {
                     jw.field(f.key, false);
                 } else {
-                    // Try int
+                    // Try int. Digits beyond an int's range (an ID, a serial number) stay
+                    // the string they were: as a number they would come out changed.
                     char* end = nullptr;
+                    errno = 0;
                     long lv = strtol(f.value, &end, 10);
                     if (end != f.value && *end == '\0') {
-                        jw.field(f.key, static_cast<int>(lv));
+                        if (errno == ERANGE || lv < INT_MIN || lv > INT_MAX) {
+                            jw.field(f.key, f.value);
+                        } else {
+                            jw.field(f.key, static_cast<int>(lv));
+                        }
                     } else {
                         // Try float
                         float fv = strtof(f.value, &end);
