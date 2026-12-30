@@ -42,7 +42,7 @@ TEST_CASE("end-to-end: HDLC-framed JSON command and response") {
     Registry<8> registry;
     JsonSerial<8> js(registry, framed_output);
 
-    registry.add("ping", {[](Cmd& cmd) { cmd.reply("ok", true); }});
+    REQUIRE(registry.add("ping", {[](Cmd& cmd) { cmd.reply("ok", true); }}) == Result::OK);
 
     // Build an HDLC-framed request
     RawCapture request_wire;
@@ -117,10 +117,10 @@ TEST_CASE("end-to-end: multiple commands produce separate frames") {
     Registry<8> registry;
     JsonSerial<8> js(registry, framed_output);
 
-    registry.add("echo", {[](Cmd& cmd) {
+    REQUIRE(registry.add("echo", {[](Cmd& cmd) {
         const char* val = cmd.param_str("msg", "");
         cmd.reply("msg", val ? val : "");
-    }});
+    }}) == Result::OK);
 
     js.process_line(R"({"cmd":"echo","msg":"one"})");
     js.process_line(R"({"cmd":"echo","msg":"two"})");

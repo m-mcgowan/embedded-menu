@@ -82,13 +82,16 @@ target_link_libraries(my_app embedded_menu)
 
 using namespace emenu;
 
-Registry<8>    registry;
-PrintWriter    output(Serial);
-JsonSerial<8>  js(registry, output);
+const CommandDef commands[] = {
+    {"ping", {[](Cmd& cmd) { cmd.reply("ok", true); }}},
+};
+
+Registry    registry(commands);
+PrintWriter output(Serial);
+JsonSerial  js(registry, output);
 
 void setup() {
     Serial.begin(115200);
-    registry.add("ping", {[](Cmd& cmd) { cmd.reply("ok", true); }});
 }
 
 void loop() {
@@ -102,27 +105,58 @@ Send `{"cmd":"ping"}` and receive `{"cmd":"ping","ok":true}`.
 
 ### Registry
 
-`Registry<N>` is a fixed-capacity command table. `N` is the maximum number of
-commands (default 32).
+A `Registry` holds the commands, with no heap allocation. The simplest way to
+build one is from a constant table of commands. The registry takes its size
+from the table, so every command fits:
+
+```cpp
+void ping(Cmd& cmd) { cmd.reply("ok", true); }
+
+const CommandDef commands[] = {
+    // Name, then handler and help text
+    {"ping", {ping, "Echo a ping"}},
+    // With a group and aliases
+    {"led",  {led_handler, "Control LED", "hardware", {"l"}}},
+};
+
+Registry registry(commands);   // a Registry<2>
+```
+
+A command is left out if its name is already taken or it has no handler.
+`registry.status()` is `Result::OK` when every command was registered, and
+otherwise says what went wrong first (`DUPLICATE` or `INVALID_ARG`), so check
+it once at startup.
+
+Define the table above the registry, in the same file: a registry built at
+startup from a table in another file may run before that table is set up.
+
+The transports take their size from the registry, so write
+`JsonSerial js(registry, output)` with no size.
+
+#### Adding commands one at a time
+
+`Registry<N>` holds up to `N` commands (32 if you leave `N` out), and `add()`
+registers one:
 
 ```cpp
 Registry<16> registry;
 
-// Function pointer handler
-void ping(Cmd& cmd) { cmd.reply("ok", true); }
-registry.add("ping", {ping, "Echo a ping"});
+if (registry.add("ping", {ping, "Echo a ping"}) != Result::OK) {
+    // not registered
+}
 
-// Lambda handler (requires EMENU_USE_STD_FUNCTION)
-registry.add("echo", {[](Cmd& cmd) {
+// Lambda handler that captures state (requires EMENU_USE_STD_FUNCTION)
+(void)registry.add("echo", {[&](Cmd& cmd) {
     cmd.reply("msg", cmd.param_str("msg"));
 }, "Echo back a message"});
-
-// With group and aliases
-registry.add("led", {led_handler, "Control LED", "hardware", {"l"}});
 ```
 
-`add()` returns a `Result` enum: `OK`, `DUPLICATE`, `TABLE_FULL`, or
-`INVALID_ARG`.
+`add()` returns a `Result`: `OK`, `DUPLICATE`, `TABLE_FULL` or `INVALID_ARG`.
+`Result` is `[[nodiscard]]`, so the compiler warns when a result is ignored.
+Cast it to `(void)` only when you check `registry.status()` later.
+
+A table and `add()` can be combined: `Registry<8> registry(commands)` registers
+the table and leaves room for more.
 
 ### Cmd
 
@@ -225,7 +259,7 @@ pong
 Configuration:
 
 ```cpp
-BasicSerial<16> console(registry, output);
+BasicSerial console(registry, output);
 console.set_echo(true);           // echo typed characters
 console.set_show_prompt(true);    // show "> " after each command
 console.set_prompt("$ ");         // custom prompt
@@ -273,14 +307,14 @@ RFC 1662 style. Built-in CRC-16 integrity checking. Best for most use cases.
 
 PrintWriter          raw(Serial);
 HdlcFramingWriter<>  framed_out(raw);
-JsonSerial<8>        js(registry, framed_out);
+JsonSerial           js(registry, framed_out);
 
 void on_frame(void* ctx, const uint8_t* data, size_t len) {
     // Null-terminate and dispatch
     char buf[256];
     memcpy(buf, data, len);
     buf[len] = '\0';
-    static_cast<JsonSerial<8>*>(ctx)->process_line(buf);
+    static_cast<decltype(js)*>(ctx)->process_line(buf);
 }
 HdlcFramer<> framer(on_frame, &js);
 
@@ -305,7 +339,7 @@ RFC 1055. Minimal overhead, no built-in CRC.
 
 PrintWriter          raw(Serial);
 SlipFramingWriter<>  framed_out(raw);
-JsonSerial<8>        js(registry, framed_out);
+JsonSerial           js(registry, framed_out);
 
 void on_frame(void* ctx, const uint8_t* data, size_t len) { /* ... */ }
 SlipFramer<> framer(on_frame, &js);
@@ -327,7 +361,7 @@ characters in encoded output except the `0x00` delimiter.
 
 PrintWriter          raw(Serial);
 CobsFramingWriter<>  framed_out(raw);
-JsonSerial<8>        js(registry, framed_out);
+JsonSerial           js(registry, framed_out);
 
 void on_frame(void* ctx, const uint8_t* data, size_t len) { /* ... */ }
 CobsFramer<> framer(on_frame, &js);

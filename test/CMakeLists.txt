@@ -36,3 +36,21 @@ add_executable(json_serial_server json_serial_server.cpp)
 target_include_directories(json_serial_server PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(json_serial_server embedded_menu)
 target_compile_features(json_serial_server PRIVATE cxx_std_17)
+
+# Ignoring a Result must not compile quietly: each WILL_FAIL target throws one
+# away and is built with -Werror. The control target uses every result and must
+# build, so a failure above is the ignored result and not something else.
+foreach(check control IGNORE_ADD_RESULT IGNORE_EXECUTE_RESULT)
+    add_executable(nodiscard_${check} EXCLUDE_FROM_ALL compile_checks/ignored_result.cpp)
+    target_link_libraries(nodiscard_${check} embedded_menu)
+    target_compile_features(nodiscard_${check} PRIVATE cxx_std_17)
+    target_compile_options(nodiscard_${check} PRIVATE -Werror)
+    if(NOT check STREQUAL "control")
+        target_compile_definitions(nodiscard_${check} PRIVATE ${check})
+    endif()
+    add_test(NAME nodiscard_${check}
+        COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target nodiscard_${check})
+    if(NOT check STREQUAL "control")
+        set_tests_properties(nodiscard_${check} PROPERTIES WILL_FAIL TRUE)
+    endif()
+endforeach()

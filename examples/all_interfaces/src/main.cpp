@@ -102,12 +102,27 @@ static void sleep_handler(Cmd& cmd) {
 #endif
 }
 
-// --- Registry and both transports ---
+// --- The command table, the registry and both transports ---
 
-static Registry<16> registry;
+static const CommandDef commands[] = {
+    {"ping",  {ping_handler,  "Echo a ping"}},
+    {"echo",  {echo_handler,  "Echo back a message", nullptr, {"e"},
+        {{"msg", "string", "Message to echo", "", true}}}},
+    {"led",   {led_handler,   "Control built-in LED", "hw", {},
+        {{"state", "bool", "true = on, false = off", "false"}}}},
+    {"add",   {add_handler,   "Add two numbers", "math", {},
+        {{"a", "int", nullptr, "0"}, {"b", "int", nullptr, "0"}}}},
+    {"info",  {info_handler,  "Device info", "system"}},
+    {"sleep", {sleep_handler, "Sleep for N ms (deep sleep)", "system", {},
+        {{"ms", "int", nullptr, "5000"}}}},
+};
+
+// Sized from the table, so every command fits. The transports take their
+// size from the registry.
+static Registry registry(commands);
 static PrintWriter serial_writer(Serial);
-static JsonSerial<16> json_transport(registry, serial_writer);
-static BasicSerial<16> console(registry, serial_writer);
+static JsonSerial json_transport(registry, serial_writer);
+static BasicSerial console(registry, serial_writer);
 
 // Line buffer for routing between transports
 static constexpr size_t LINE_BUF_SIZE = 256;
@@ -122,16 +137,10 @@ void setup() {
     pinMode(LED_BUILTIN, OUTPUT);
 #endif
 
-    registry.add("ping",  {ping_handler,  "Echo a ping"});
-    registry.add("echo",  {echo_handler,  "Echo back a message", nullptr, {"e"},
-        {{"msg", "string", "Message to echo", "", true}}});
-    registry.add("led",   {led_handler,   "Control built-in LED", "hw", {},
-        {{"state", "bool", "true = on, false = off", "false"}}});
-    registry.add("add",   {add_handler,   "Add two numbers", "math", {},
-        {{"a", "int", nullptr, "0"}, {"b", "int", nullptr, "0"}}});
-    registry.add("info",  {info_handler,  "Device info", "system"});
-    registry.add("sleep", {sleep_handler, "Sleep for N ms (deep sleep)", "system", {},
-        {{"ms", "int", nullptr, "5000"}}});
+    if (registry.status() != Result::OK) {
+        // A duplicate name or a row without a handler in the table above.
+        serial_writer.println("error: a command in the table was not registered");
+    }
 
     serial_writer.println("embedded-menu example — type 'help' or send JSON");
     console.set_show_prompt(true);

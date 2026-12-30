@@ -20,7 +20,7 @@ TEST_SUITE("BasicSerial") {
 
 TEST_CASE("simple dispatch") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler, "Echo a ping"});
+    REQUIRE(reg.add("ping", {ping_handler, "Echo a ping"}) == Result::OK);
 
     BufferWriter<512> out;
     BasicSerial<8> bs(reg, out);
@@ -33,7 +33,7 @@ TEST_CASE("simple dispatch") {
 
 TEST_CASE("argv params") {
     Registry<8> reg;
-    reg.add("set", {set_handler});
+    REQUIRE(reg.add("set", {set_handler}) == Result::OK);
 
     BufferWriter<512> out;
     BasicSerial<8> bs(reg, out);
@@ -64,8 +64,8 @@ TEST_CASE("empty line ignored") {
 
 TEST_CASE("help lists commands") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler, "Echo a ping"});
-    reg.add("set", {set_handler, "Set a value"});
+    REQUIRE(reg.add("ping", {ping_handler, "Echo a ping"}) == Result::OK);
+    REQUIRE(reg.add("set", {set_handler, "Set a value"}) == Result::OK);
 
     BufferWriter<512> out;
     BasicSerial<8> bs(reg, out);
@@ -77,7 +77,7 @@ TEST_CASE("help lists commands") {
 
 TEST_CASE("help specific command") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler, "Echo a ping"});
+    REQUIRE(reg.add("ping", {ping_handler, "Echo a ping"}) == Result::OK);
 
     BufferWriter<512> out;
     BasicSerial<8> bs(reg, out);
@@ -89,7 +89,7 @@ TEST_CASE("help specific command") {
 
 TEST_CASE("byte at a time") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler});
+    REQUIRE(reg.add("ping", {ping_handler}) == Result::OK);
 
     BufferWriter<512> out;
     BasicSerial<8> bs(reg, out);

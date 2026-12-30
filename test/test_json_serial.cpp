@@ -22,9 +22,22 @@ static void greeting_handler(Cmd& cmd) {
 
 TEST_SUITE("JsonSerial") {
 
+TEST_CASE("the transport takes its size from a table-built registry") {
+    static const CommandDef commands[] = {
+        {"ping", {ping_handler, "Echo a ping"}},
+    };
+    Registry reg(commands);
+
+    BufferWriter<512> out;
+    JsonSerial js(reg, out);  // a JsonSerial<1>, deduced from the registry
+    js.process_line(R"({"cmd":"ping"})");
+
+    CHECK(strstr(out.str(), "\"ok\":true") != nullptr);
+}
+
 TEST_CASE("basic dispatch") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler, "Echo a ping"});
+    REQUIRE(reg.add("ping", {ping_handler, "Echo a ping"}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -36,7 +49,7 @@ TEST_CASE("basic dispatch") {
 
 TEST_CASE("with params") {
     Registry<8> reg;
-    reg.add("echo", {echo_handler});
+    REQUIRE(reg.add("echo", {echo_handler}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -47,7 +60,7 @@ TEST_CASE("with params") {
 
 TEST_CASE("string param") {
     Registry<8> reg;
-    reg.add("greet", {greeting_handler});
+    REQUIRE(reg.add("greet", {greeting_handler}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -60,7 +73,7 @@ TEST_CASE("a parameter value that does not fit is rejected, not truncated") {
     Registry<8> reg;
     static bool ran;
     ran = false;
-    reg.add("greet", {[](Cmd& cmd) { ran = true; cmd.reply("greeting", cmd.param_str("name")); }});
+    REQUIRE(reg.add("greet", {[](Cmd& cmd) { ran = true; cmd.reply("greeting", cmd.param_str("name")); }}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -73,7 +86,7 @@ TEST_CASE("a parameter value that does not fit is rejected, not truncated") {
 
 TEST_CASE("a too-long value's error names its command, so a client can match it") {
     Registry<8> reg;
-    reg.add("greet", {greeting_handler});
+    REQUIRE(reg.add("greet", {greeting_handler}) == Result::OK);
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
     std::string line = "{\"cmd\":\"greet\",\"name\":\"" + std::string(EMENU_MAX_VALUE_LEN + 10, 'x') + "\"}";
@@ -86,7 +99,7 @@ TEST_CASE("a line longer than the buffer is rejected, naming its command") {
     Registry<8> reg;
     static bool ran;
     ran = false;
-    reg.add("greet", {[](Cmd& cmd) { ran = true; cmd.reply("greeting", cmd.param_str("name")); }});
+    REQUIRE(reg.add("greet", {[](Cmd& cmd) { ran = true; cmd.reply("greeting", cmd.param_str("name")); }}) == Result::OK);
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
     std::string line = "{\"cmd\":\"greet\",\"name\":\"" + std::string(400, 'x') + "\"}\n";
@@ -98,7 +111,7 @@ TEST_CASE("a line longer than the buffer is rejected, naming its command") {
 
 TEST_CASE("the next line after an overlong one is handled normally") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler});
+    REQUIRE(reg.add("ping", {ping_handler}) == Result::OK);
     BufferWriter<1024> out;
     JsonSerial<8> js(reg, out);
     std::string line = "{\"cmd\":\"ping\",\"pad\":\"" + std::string(400, 'x') + "\"}\n{\"cmd\":\"ping\"}\n";
@@ -118,7 +131,7 @@ struct ChunkWriter : public Writer {
 
 TEST_CASE("a reply leaves as one write, so output from another task cannot split it") {
     Registry<8> reg;
-    reg.add("greet", {greeting_handler});
+    REQUIRE(reg.add("greet", {greeting_handler}) == Result::OK);
     ChunkWriter out;
     JsonSerial<8> js(reg, out);
     js.process_line(R"({"cmd":"greet","name":"Alice"})");
@@ -165,7 +178,7 @@ TEST_CASE("parse error") {
 
 TEST_CASE("byte at a time") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler});
+    REQUIRE(reg.add("ping", {ping_handler}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -178,8 +191,8 @@ TEST_CASE("byte at a time") {
 
 TEST_CASE("multiple lines") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler});
-    reg.add("echo", {echo_handler});
+    REQUIRE(reg.add("ping", {ping_handler}) == Result::OK);
+    REQUIRE(reg.add("echo", {echo_handler}) == Result::OK);
 
     BufferWriter<1024> out;
     JsonSerial<8> js(reg, out);
@@ -192,7 +205,7 @@ TEST_CASE("multiple lines") {
 
 TEST_CASE("no reply gives ok") {
     Registry<8> reg;
-    reg.add("noop", {[](Cmd&) {}});
+    REQUIRE(reg.add("noop", {[](Cmd&) {}}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -203,8 +216,8 @@ TEST_CASE("no reply gives ok") {
 
 TEST_CASE("help lists all commands") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler, "Echo a ping"});
-    reg.add("echo", {echo_handler, "Echo back", nullptr, {"e"}});
+    REQUIRE(reg.add("ping", {ping_handler, "Echo a ping"}) == Result::OK);
+    REQUIRE(reg.add("echo", {echo_handler, "Echo back", nullptr, {"e"}}) == Result::OK);
 
     BufferWriter<1024> out;
     JsonSerial<8> js(reg, out);
@@ -220,8 +233,8 @@ TEST_CASE("help lists all commands") {
 
 TEST_CASE("help with topic") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler, "Echo a ping"});
-    reg.add("echo", {echo_handler, "Echo back"});
+    REQUIRE(reg.add("ping", {ping_handler, "Echo a ping"}) == Result::OK);
+    REQUIRE(reg.add("echo", {echo_handler, "Echo back"}) == Result::OK);
 
     BufferWriter<1024> out;
     JsonSerial<8> js(reg, out);
@@ -236,7 +249,7 @@ TEST_CASE("help with topic") {
 
 TEST_CASE("help with unknown topic") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler});
+    REQUIRE(reg.add("ping", {ping_handler}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -247,8 +260,8 @@ TEST_CASE("help with unknown topic") {
 
 TEST_CASE("help with groups") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler, "Ping", nullptr});
-    reg.add("led", {[](Cmd& cmd) { cmd.reply("ok", true); }, "LED ctrl", "hw"});
+    REQUIRE(reg.add("ping", {ping_handler, "Ping", nullptr}) == Result::OK);
+    REQUIRE(reg.add("led", {[](Cmd& cmd) { cmd.reply("ok", true); }, "LED ctrl", "hw"}) == Result::OK);
 
     BufferWriter<1024> out;
     JsonSerial<8> js(reg, out);
@@ -318,7 +331,7 @@ TEST_CASE("tui query without enabled param") {
 
 TEST_CASE("tui does not conflict with registered commands") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler});
+    REQUIRE(reg.add("ping", {ping_handler}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -334,11 +347,11 @@ TEST_CASE("tui does not conflict with registered commands") {
 TEST_CASE("topic field does not leak into handler params") {
     // A handler that checks if it received a "topic" param
     Registry<8> reg;
-    reg.add("check", {[](Cmd& cmd) {
+    REQUIRE(reg.add("check", {[](Cmd& cmd) {
         // If topic leaked through, param_str would find it
         const char* t = cmd.param_str("topic", "ABSENT");
         cmd.reply("topic_param", t);
-    }});
+    }}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -352,10 +365,10 @@ TEST_CASE("null reply value serializes as null") {
     // When a reply field has a null value (e.g. from buffer overflow),
     // the JSON serializer should emit null, not crash.
     Registry<8> reg;
-    reg.add("nulltest", {[](Cmd& cmd) {
+    REQUIRE(reg.add("nulltest", {[](Cmd& cmd) {
         cmd.reply("good", "hello");
         cmd.reply("bad", static_cast<const char*>(nullptr));
-    }});
+    }}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -367,7 +380,7 @@ TEST_CASE("null reply value serializes as null") {
 
 TEST_CASE("control chars in help text are escaped") {
     Registry<8> reg;
-    reg.add("test", {[](Cmd&) {}, "line1\x01line2"});
+    REQUIRE(reg.add("test", {[](Cmd&) {}, "line1\x01line2"}) == Result::OK);
 
     BufferWriter<1024> out;
     JsonSerial<8> js(reg, out);
@@ -381,9 +394,9 @@ TEST_CASE("control chars in help text are escaped") {
 
 TEST_CASE("control chars in reply string are escaped") {
     Registry<8> reg;
-    reg.add("ctrl", {[](Cmd& cmd) {
+    REQUIRE(reg.add("ctrl", {[](Cmd& cmd) {
         cmd.reply("msg", "hello\x02world");
-    }});
+    }}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -397,12 +410,12 @@ TEST_CASE("large response streams without truncation") {
     // fixed buffer size. This test verifies a response that would have
     // exceeded the old 256-byte limit now succeeds.
     Registry<8> reg;
-    reg.add("big", {[](Cmd& cmd) {
+    REQUIRE(reg.add("big", {[](Cmd& cmd) {
         char big[250];
         memset(big, 'X', sizeof(big) - 1);
         big[sizeof(big) - 1] = '\0';
         cmd.reply("data", big);
-    }});
+    }}) == Result::OK);
 
     BufferWriter<1024> out;
     JsonSerial<8> js(reg, out);
@@ -423,7 +436,7 @@ TEST_CASE("large response streams without truncation") {
 
 TEST_CASE("help includes empty params array when no params declared") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler, "Echo a ping"});
+    REQUIRE(reg.add("ping", {ping_handler, "Echo a ping"}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -434,10 +447,10 @@ TEST_CASE("help includes empty params array when no params declared") {
 
 TEST_CASE("help includes param schema when params declared") {
     Registry<8> reg;
-    reg.add("add", {[](Cmd& cmd) {
+    REQUIRE(reg.add("add", {[](Cmd& cmd) {
         cmd.reply("sum", cmd.param_int("a", 0) + cmd.param_int("b", 0));
     }, "Add two numbers", "math", {},
-    {{"a", "int", nullptr, "0"}, {"b", "int", nullptr, "0"}}});
+    {{"a", "int", nullptr, "0"}, {"b", "int", nullptr, "0"}}}) == Result::OK);
 
     BufferWriter<1024> out;
     JsonSerial<8> js(reg, out);
@@ -452,10 +465,10 @@ TEST_CASE("help includes param schema when params declared") {
 
 TEST_CASE("help param schema includes required flag") {
     Registry<8> reg;
-    reg.add("echo", {[](Cmd& cmd) {
+    REQUIRE(reg.add("echo", {[](Cmd& cmd) {
         cmd.reply("msg", cmd.param_str("msg", ""));
     }, "Echo a message", nullptr, {},
-    {{"msg", "string", "Message to echo", "", true}}});
+    {{"msg", "string", "Message to echo", "", true}}}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -467,8 +480,8 @@ TEST_CASE("help param schema includes required flag") {
 
 TEST_CASE("help param schema includes help text when provided") {
     Registry<8> reg;
-    reg.add("led", {[](Cmd& cmd) {}, "LED control", nullptr, {},
-    {{"state", "bool", "true=on false=off", "false"}}});
+    REQUIRE(reg.add("led", {[](Cmd&) {}, "LED control", nullptr, {},
+    {{"state", "bool", "true=on false=off", "false"}}}) == Result::OK);
 
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
@@ -481,9 +494,9 @@ TEST_CASE("help param schema includes help text when provided") {
 
 TEST_CASE("help lists param schemas for all commands") {
     Registry<8> reg;
-    reg.add("ping", {ping_handler, "Ping"});
-    reg.add("add", {[](Cmd& cmd) {}, "Add", nullptr, {},
-    {{"a", "int"}, {"b", "int"}}});
+    REQUIRE(reg.add("ping", {ping_handler, "Ping"}) == Result::OK);
+    REQUIRE(reg.add("add", {[](Cmd&) {}, "Add", nullptr, {},
+    {{"a", "int"}, {"b", "int"}}}) == Result::OK);
 
     BufferWriter<1024> out;
     JsonSerial<8> js(reg, out);
@@ -501,10 +514,10 @@ TEST_CASE("help lists param schemas for all commands") {
 
 TEST_CASE("a NaN or infinite reply is written as null, which is JSON") {
     Registry<8> reg;
-    reg.add("reading", {[](Cmd& cmd) {
+    REQUIRE(reg.add("reading", {[](Cmd& cmd) {
         cmd.reply("volts", static_cast<float>(NAN));
         cmd.reply("amps", static_cast<float>(INFINITY));
-    }});
+    }}) == Result::OK);
     BufferWriter<512> out;
     JsonSerial<8> js(reg, out);
     js.process_line(R"({"cmd":"reading"})");

@@ -170,7 +170,7 @@ private:
             _emit_error(cmd_name, "not permitted");
             return;
         }
-        _registry.execute(cmd_name, cmd);
+        (void)_registry.execute(cmd_name, cmd);  // found above, so OK
 
         // Stream response directly to output
         detail::JsonWriter jw(_line_out);

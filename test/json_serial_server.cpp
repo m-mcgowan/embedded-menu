@@ -34,14 +34,21 @@ static void add_handler(Cmd& cmd) {
     cmd.reply("sum", a + b);
 }
 
+static const CommandDef commands[] = {
+    {"ping", {ping_handler, "Echo a ping"}},
+    {"echo", {echo_handler, "Echo a value"}},
+    {"add",  {add_handler,  "Add two numbers", "math"}},
+};
+
 int main() {
-    Registry<8> reg;
-    reg.add("ping", {ping_handler, "Echo a ping"});
-    reg.add("echo", {echo_handler, "Echo a value"});
-    reg.add("add",  {add_handler,  "Add two numbers", "math"});
+    Registry reg(commands);
+    if (reg.status() != Result::OK) {
+        fprintf(stderr, "command table: registration failed\n");
+        return 1;
+    }
 
     LineFlushedWriter writer;
-    JsonSerial<8> js(reg, writer);
+    JsonSerial js(reg, writer);
 
     // TUI banner — simulates what real firmware prints on boot
     fprintf(stdout, "=== Menu ===\n");

@@ -16,10 +16,10 @@ Registry<8> make_registry() {
     Registry<8> reg;
     RegistrationOptions status{status_handler, "Report status"};
     status.access = READ;
-    reg.add("status", status);
+    REQUIRE(reg.add("status", status) == Result::OK);
     RegistrationOptions reset{reset_handler, "Restart the device"};
     reset.access = WRITE;
-    reg.add("reset", reset);
+    REQUIRE(reg.add("reset", reset) == Result::OK);
     return reg;
 }
 }  // namespace
