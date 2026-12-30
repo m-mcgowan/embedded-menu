@@ -4,13 +4,16 @@
 #include <stdint.h>
 #include <string.h>
 
+#ifdef EMENU_USE_STD_FUNCTION
+#include <functional>  // outside the namespace, or it would declare emenu::std
+#endif
+
 namespace emenu {
 
 class Cmd;
 
 /// Handler type — function pointer by default, std::function opt-in.
 #ifdef EMENU_USE_STD_FUNCTION
-#include <functional>
 using Handler = std::function<void(Cmd&)>;
 #else
 using Handler = void (*)(Cmd&);
