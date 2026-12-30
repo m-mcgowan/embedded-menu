@@ -1,10 +1,16 @@
 {
   "name": "embedded-menu",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Transport-agnostic command registry for embedded firmware. Define commands once, dispatch from serial, JSON, binary, and cloud.",
   "keywords": ["command", "registry", "serial", "json", "dispatch", "cli"],
   "license": "MIT",
   "headers": "embedded_menu.h",
+  "dependencies": [
+    {
+      "name": "embedded-bridge",
+      "version": "https://github.com/m-mcgowan/embedded-bridge.git#v0.2.0"
+    }
+  ],
   "build": {
     "srcDir": "src",
     "includeDir": "src"

@@ -1,6 +1,6 @@
 [project]
 name = "embedded-menu"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python client for embedded-menu devices. Discover commands, send requests, and build custom UIs."
 requires-python = ">=3.10"
 license = "MIT"

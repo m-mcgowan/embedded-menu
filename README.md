@@ -65,8 +65,11 @@ Add to `platformio.ini`:
 
 ```ini
 lib_deps =
-    https://github.com/user/embedded-menu.git
+    https://github.com/m-mcgowan/embedded-menu.git#v0.2.0
 ```
+
+PlatformIO installs [embedded-bridge](https://github.com/m-mcgowan/embedded-bridge),
+which embedded-menu is built on, along with it.
 
 ### CMake
 

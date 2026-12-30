@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(embedded_menu VERSION 0.1.0 LANGUAGES CXX)
+project(embedded_menu VERSION 0.2.0 LANGUAGES CXX)
 
 # embedded-bridge provides Writer, framing protocols, and CRC-16.
 # For local development, set EMBEDDED_BRIDGE_DIR to the embedded-bridge checkout.

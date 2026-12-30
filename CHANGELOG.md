@@ -5,6 +5,8 @@ Follows [Keep a Changelog](https://keepachangelog.com/) conventions.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 ### Added
 - A registry can be built from a constant table of commands and takes its size
   from the table, so it cannot run out of room:
@@ -22,6 +24,8 @@ Follows [Keep a Changelog](https://keepachangelog.com/) conventions.
   `(void)` and check `status()`.
 
 ### Fixed
+- A JSON reply of digits beyond an `int`'s range (a 15-digit ID, say) is written
+  as the string the handler gave, instead of being clamped or truncated.
 - Defining `EMENU_USE_STD_FUNCTION` no longer breaks the build. `<functional>`
   was included inside `namespace emenu`.
 - The `pico` PlatformIO example compiles its sources as C++17. The board core
